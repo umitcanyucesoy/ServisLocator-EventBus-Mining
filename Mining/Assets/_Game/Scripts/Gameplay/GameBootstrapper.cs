@@ -17,7 +17,10 @@ namespace _Game.Scripts.Gameplay
             Debug.Log($"[GameBootstrapper] Initializing Game...]");
             
             var gridController = ServiceLocator.Get<GridController>();
+            var inputController = ServiceLocator.Get<InputController>();
+            
             gridController.Initialize();
+            inputController.Initialize();
         }
     }
 }

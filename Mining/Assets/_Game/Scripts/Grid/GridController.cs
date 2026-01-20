@@ -1,4 +1,7 @@
-﻿using _Game.Scripts.Services;
+﻿using System.Collections.Generic;
+using _Game.Scripts.Event;
+using _Game.Scripts.Services;
+using DG.Tweening;
 using UnityEngine;
 
 namespace _Game.Scripts.Grid
@@ -9,37 +12,99 @@ namespace _Game.Scripts.Grid
         [SerializeField] private GridData gridData;
         [SerializeField] private Transform container;
 
-        private GridCell[,] _gridCells;
+        private readonly List<List<GridCell>> _rows = new();
+        private int _targetBottomY;
+        private int _generatedMaxY;
+        private bool _isShifting;
         
         public override void Initialize()
         {
             GenerateGrid();
+            EventBus.Subscribe<GameEvents.CellClickedEvent>(OnCellClicked);
+        }
+
+        protected override void OnDestroyed()
+        {
+            EventBus.Unsubscribe<GameEvents.CellClickedEvent>(OnCellClicked);
         }
 
         private void GenerateGrid()
         {
             ClearGrid();
-            _gridCells = new GridCell[gridData.width,  gridData.height];
+
+            var initialRowCount = gridData.visibleRows + 1;
+            for (int y = 0; y < initialRowCount; y++)
+                CreateRow(y);
+
+            _targetBottomY = gridData.visibleRows - 1;
+        }
+
+        private void CreateRow(int yIndex)
+        {
+            List<GridCell> newRow = new();
 
             for (int x = 0; x < gridData.width; x++)
             {
-                for (int y = 0; y < gridData.height; y++)
+                Vector3 position = new Vector3(x * gridData.cellSize, 0, -yIndex * gridData.cellSize);
+                
+                var cellObj = Instantiate(gridData.cellPrefab, position, Quaternion.identity, container);
+                cellObj.transform.localPosition = position;
+
+                GridCell cell = cellObj.GetComponent<GridCell>();
+                if (cell)
                 {
-                    CreateCell(x, y);
+                    cell.Setup(x, yIndex);
+                    newRow.Add(cell);
                 }
             }
+            
+            _rows.Add(newRow);
+            _generatedMaxY = yIndex;
+        }
+        
+        private void OnCellClicked(GameEvents.CellClickedEvent eventData)
+        {
+            if (_isShifting) return;
+            
+            GridCell cell = eventData.Cell;
+            cell.gameObject.SetActive(false);
+            
+            if (cell.y == _targetBottomY)
+            {
+                ShiftGridUp();
+            }
+        }
+        
+        private void ShiftGridUp()
+        {
+            _isShifting = true;
+            _targetBottomY++;
+
+            float newZ = container.position.z + gridData.cellSize;
+            
+            container.DOMoveZ(newZ, gridData.scrollDuration)
+                .SetEase(Ease.OutCubic)
+                .OnComplete(() => 
+                {
+                    _isShifting = false;
+                    CleanupTopRow();
+                });
+
+            CreateRow(_generatedMaxY + 1);
         }
 
-        private void CreateCell(int x, int y)
+        private void CleanupTopRow()
         {
-            var position = new Vector3(x * gridData.cellSize, 0, y * gridData.cellSize);
-            var cellObj = Instantiate(gridData.cellPrefab, position, Quaternion.identity, container);
-            GridCell cell = cellObj.GetComponent<GridCell>();
-
-            if (cell)
+            if (_rows.Count > gridData.visibleRows + 2)
             {
-                cell.Setup(x,y);
-                _gridCells[x, y] = cell;
+                List<GridCell> oldRow = _rows[0];
+                
+                foreach (var cell in oldRow)
+                {
+                    if(cell != null) Destroy(cell.gameObject);
+                }
+
+                _rows.RemoveAt(0);
             }
         }
 

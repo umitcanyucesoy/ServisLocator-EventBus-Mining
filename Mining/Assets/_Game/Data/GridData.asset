@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: GridData
   m_EditorClassIdentifier: Assembly-CSharp::_Game.Scripts.Grid.GridData
   width: 6
-  height: 20
-  cellSize: 1.05
+  visibleRows: 8
+  cellSize: 1.1
+  scrollDuration: 0.5
   cellPrefab: {fileID: 7298944169997454940, guid: dc9ecc8a8ed7b3f478b14399cfc6d190, type: 3}
