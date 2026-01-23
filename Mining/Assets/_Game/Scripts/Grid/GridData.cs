@@ -1,4 +1,5 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 namespace _Game.Scripts.Grid
 {
@@ -15,5 +16,8 @@ namespace _Game.Scripts.Grid
         
         [Header("Assets")] 
         public GameObject cellPrefab;
+        
+        [Header("Cell Types")]
+        public List<CellDefinition> definitions;
     }
 }

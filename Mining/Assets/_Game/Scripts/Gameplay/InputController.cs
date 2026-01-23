@@ -30,7 +30,8 @@ namespace _Game.Scripts.Gameplay
 
             if (Physics.Raycast(ray, out var hit))
             {
-                if (hit.transform.TryGetComponent<GridCell>(out var clickedCell))
+                var clickedCell = hit.transform.GetComponentInParent<GridCell>();
+                if (clickedCell)
                     EventBus.Fire(new GameEvents.CellClickedEvent { Cell = clickedCell });
             }
         }

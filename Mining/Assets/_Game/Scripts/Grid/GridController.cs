@@ -32,6 +32,13 @@ namespace _Game.Scripts.Grid
         {
             ClearGrid();
 
+            // Veri kontrolü
+            if (gridData.definitions == null || gridData.definitions.Count == 0)
+            {
+                Debug.LogError("GridData içinde 'Definitions' listesi boş! Lütfen taş tiplerini ekle.");
+                return;
+            }
+
             var initialRowCount = gridData.visibleRows + 1;
             for (int y = 0; y < initialRowCount; y++)
                 CreateRow(y);
@@ -53,7 +60,12 @@ namespace _Game.Scripts.Grid
                 GridCell cell = cellObj.GetComponent<GridCell>();
                 if (cell)
                 {
-                    cell.Setup(x, yIndex);
+                    // --- RASTGELE TİP SEÇİMİ ---
+                    var randomDef = GetRandomDefinition();
+                    
+                    // Hücreyi hem koordinat hem tip ile kuruyoruz
+                    cell.Configure(x, yIndex, randomDef);
+                    
                     newRow.Add(cell);
                 }
             }
@@ -62,22 +74,38 @@ namespace _Game.Scripts.Grid
             _generatedMaxY = yIndex;
         }
         
+        // İleride burayı olasılık hesaplarıyla geliştireceğiz (Şimdilik full random)
+        private CellDefinition GetRandomDefinition()
+        {
+            int index = Random.Range(0, gridData.definitions.Count);
+            return gridData.definitions[index];
+        }
+        
         private void OnCellClicked(GameEvents.CellClickedEvent eventData)
         {
             if (_isShifting) return;
             
             GridCell cell = eventData.Cell;
-            cell.gameObject.SetActive(false);
             
-            if (cell.y == _targetBottomY)
+            // --- YENİ MANTIK ---
+            // Hücreye vuruyoruz, eğer ölürse (true dönerse) işlemleri yapıyoruz.
+            bool isDestroyed = cell.TakeHit();
+            
+            if (isDestroyed)
             {
-                ShiftGridUp();
+                cell.gameObject.SetActive(false); // Veya partikül efekti + destroy
+                
+                if (cell.y == _targetBottomY)
+                {
+                    ShiftGridUp();
+                }
             }
         }
         
+        // ... (ShiftGridUp, CleanupTopRow ve ClearGrid kodları AYNEN kalacak) ...
         private void ShiftGridUp()
         {
-            _isShifting = true;
+             _isShifting = true;
             _targetBottomY++;
 
             float newZ = container.position.z + gridData.cellSize;
@@ -98,22 +126,20 @@ namespace _Game.Scripts.Grid
             if (_rows.Count > gridData.visibleRows + 2)
             {
                 List<GridCell> oldRow = _rows[0];
-                
-                foreach (var cell in oldRow)
-                {
-                    if(cell != null) Destroy(cell.gameObject);
-                }
-
+                foreach (var cell in oldRow) if(cell != null) Destroy(cell.gameObject);
                 _rows.RemoveAt(0);
             }
         }
 
         private void ClearGrid()
         {
-            foreach (Transform child in container)
-            {
-                Destroy(child.gameObject);
-            }
+            _rows.Clear();
+            _targetBottomY = 0;
+            _generatedMaxY = 0;
+            _isShifting = false;
+            if(container) container.position = Vector3.zero;
+
+            foreach (Transform child in container) Destroy(child.gameObject);
         }
     }
 }

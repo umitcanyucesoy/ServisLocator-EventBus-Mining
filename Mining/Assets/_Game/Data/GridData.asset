@@ -16,4 +16,9 @@ MonoBehaviour:
   visibleRows: 8
   cellSize: 1.1
   scrollDuration: 0.5
-  cellPrefab: {fileID: 7298944169997454940, guid: dc9ecc8a8ed7b3f478b14399cfc6d190, type: 3}
+  cellPrefab: {fileID: 1949039511159446114, guid: cd998bee73cfe49bebb58e8e2b8e4302, type: 3}
+  definitions:
+  - {fileID: 11400000, guid: 86102d45a257f454bb630d818d3e4b6f, type: 2}
+  - {fileID: 11400000, guid: 6514f125fde154687807f28a53307156, type: 2}
+  - {fileID: 11400000, guid: 57c2962e2941541a3a2a3af577a4545b, type: 2}
+  - {fileID: 11400000, guid: 0f0fa66dafd7a4bae877429f3b7e5397, type: 2}
