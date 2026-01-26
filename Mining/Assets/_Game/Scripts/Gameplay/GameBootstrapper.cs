@@ -18,7 +18,9 @@ namespace _Game.Scripts.Gameplay
             
             var gridController = ServiceLocator.Get<GridController>();
             var inputController = ServiceLocator.Get<InputController>();
+            var uiController = ServiceLocator.Get<GameUIController>();
             
+            uiController.Initialize();
             gridController.Initialize();
             inputController.Initialize();
         }

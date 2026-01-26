@@ -13,6 +13,7 @@ namespace _Game.Scripts.Grid
         [Header("Grid Settings")]
         public float cellSize = 1.1f;
         public float scrollDuration = 0.5f;
+        public int maxMoves = 50;
         
         [Header("Assets")] 
         public GameObject cellPrefab;
