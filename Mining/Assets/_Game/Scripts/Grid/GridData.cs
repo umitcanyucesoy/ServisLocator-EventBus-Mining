@@ -20,5 +20,10 @@ namespace _Game.Scripts.Grid
         
         [Header("Cell Types")]
         public List<CellDefinition> definitions;
+        
+        [Header("Gem Settings")]
+        [Range(0f, 1f)] 
+        public float gemSpawnRate = 0.2f;
+        public int gemScoreValue = 20;
     }
 }

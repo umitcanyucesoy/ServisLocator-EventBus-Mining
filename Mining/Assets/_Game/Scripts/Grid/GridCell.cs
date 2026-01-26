@@ -5,10 +5,12 @@ namespace _Game.Scripts.Grid
 {
     public class GridCell : MonoBehaviour
     {
+        [SerializeField] private GameObject gemVisual;
         public int x { get; private set; }
         public int y { get; private set; }
         public CellDefinition CurrentDef { get; private set; } 
-
+        public bool HasGem { get; private set; }
+        
         private int _currentHealth;
         private MeshRenderer _renderer;
 
@@ -34,6 +36,16 @@ namespace _Game.Scripts.Grid
             if (_renderer != null && newDef.material != null)
             {
                 _renderer.material = newDef.material;
+            }
+        }
+        
+        public void SetGemState(bool isActive)
+        {
+            HasGem = isActive;
+            
+            if (gemVisual != null)
+            {
+                gemVisual.SetActive(isActive);
             }
         }
 

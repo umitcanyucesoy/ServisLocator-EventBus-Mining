@@ -27,6 +27,7 @@ namespace _Game.Scripts.Grid
         private int _generatedMaxY;
         private bool _isShifting;
         private int _remainingMoves;
+        private int _currentScore = 0;
         
         public override void Initialize()
         {
@@ -67,31 +68,48 @@ namespace _Game.Scripts.Grid
         {
             if (_remainingMoves <= 0)
             {
-                Debug.Log("No more space!");
+                Debug.Log("Hakkınız bitti!");
                 return;
             }
-            
+
             if (_activeSkill != SkillType.None)
             {
+                UseMove();
                 ExecuteSkill(eventData.Cell);
                 return;
             }
-            
+
             if (_isShifting) return;
-            
+
             GridCell cell = eventData.Cell;
-            
+
             if (cell.CurrentDef.isClickable)
+            {
                 UseMove();
-            
-            CellType explodedType = cell.CurrentDef.type;
-            
+            }
+
+            CellType explodedType = cell.CurrentDef.type; 
+            bool hadGem = cell.HasGem; 
+
             bool isDestroyed = cell.TakeHit();
-            
+
             if (isDestroyed)
             {
+                if (hadGem)
+                {
+                    int scoreToAdd = gridData.gemScoreValue;
+                    _currentScore += scoreToAdd;
+            
+                    EventBus.Fire(new GameEvents.ScoreChangedEvent 
+                    { 
+                        AddedScore = scoreToAdd,
+                        TotalScore = _currentScore
+                    });
+                }
+
                 CheckAndUnlockNeighbors(cell.x, cell.y, explodedType);
                 cell.gameObject.SetActive(false); 
+
                 if (cell.y == _targetBottomY)
                 {
                     ShiftGridUp();
@@ -116,6 +134,8 @@ namespace _Game.Scripts.Grid
 
             foreach (var row in _rows)
             {
+                if (row.Count > 0 && row[0].y > _targetBottomY) continue;
+
                 if (targetX >= 0 && targetX < row.Count)
                 {
                     var cell = row[targetX];
@@ -259,6 +279,8 @@ namespace _Game.Scripts.Grid
                 if (cell)
                 {
                     cell.Configure(x, yIndex, GetRandomDefinition());
+                    bool shouldHaveGem = Random.value < gridData.gemSpawnRate;
+                    cell.SetGemState(shouldHaveGem);
                     newRow.Add(cell);
                 }
             }
@@ -275,13 +297,30 @@ namespace _Game.Scripts.Grid
         {
             _isShifting = true;
             _targetBottomY++;
-            float newZ = container.position.z + gridData.cellSize;
-            
-            container.DOMoveZ(newZ, gridData.scrollDuration).SetEase(Ease.OutCubic).OnComplete(() => 
-            {
-                _isShifting = false;
-                CleanupTopRow();
-            });
+
+            float startZ = container.position.z;
+            float targetZ = startZ + gridData.cellSize;
+            float startX = container.position.x;
+    
+            float shakeStrength = 0.1f; 
+            float shakeFrequency = 10f;
+
+            DOVirtual.Float(0f, 1f, gridData.scrollDuration, (t) => 
+                {
+                    float easedT = DOVirtual.EasedValue(0, 1, t, Ease.OutCubic);
+                    float currentZ = Mathf.Lerp(startZ, targetZ, easedT);
+
+                    float currentX = startX + Mathf.Sin(t * shakeFrequency) * shakeStrength * (1 - t);
+
+                    container.position = new Vector3(currentX, container.position.y, currentZ);
+                })
+                .OnComplete(() => 
+                {
+                    container.position = new Vector3(startX, container.position.y, targetZ);
+                    _isShifting = false;
+                    CleanupTopRow();
+                });
+
             CreateRow(_generatedMaxY + 1);
         }
 

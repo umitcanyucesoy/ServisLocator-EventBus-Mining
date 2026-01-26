@@ -7,5 +7,10 @@ namespace _Game.Scripts.Event
     {
         public struct CellClickedEvent : IEvent { public GridCell Cell; }
         public struct MovesChangedEvent : IEvent { public int RemainingMoves; }
+        public struct ScoreChangedEvent : IEvent 
+        { 
+            public int AddedScore; 
+            public int TotalScore;
+        }
     }
 }
